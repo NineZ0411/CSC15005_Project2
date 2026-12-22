@@ -132,6 +132,8 @@ if(BUILD_TESTING)
     else()
         message(STATUS "GoogleTest not found: test targets will be added later.")
     endif()
+
+    include(tests/server_storage_tests.cmake)
 endif()
 
 # ==================================================
