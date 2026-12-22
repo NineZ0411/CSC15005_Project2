@@ -130,8 +130,25 @@ if(BUILD_TESTING)
     if(GTest_FOUND)
         message(STATUS "GoogleTest found: testing is available.")
     else()
-        message(STATUS "GoogleTest not found: test targets will be added later.")
+        message(STATUS "GoogleTest not found; built-in crypto tests remain available.")
     endif()
+
+    add_executable(CryptoTests
+        tests/crypto/crypto_tests.cpp
+        src/crypto/aes.cpp
+        src/crypto/dh.cpp
+        src/crypto/key_derivation.cpp
+    )
+
+    target_include_directories(CryptoTests PRIVATE
+        ${PROJECT_SOURCE_DIR}/include
+    )
+
+    target_link_libraries(CryptoTests PRIVATE
+        OpenSSL::Crypto
+    )
+
+    add_test(NAME CryptoTests COMMAND CryptoTests)
 endif()
 
 # ==================================================
