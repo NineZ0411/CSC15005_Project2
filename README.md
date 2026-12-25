@@ -40,12 +40,17 @@ dùng private key DH của tài khoản để tạo lại shared secret.
 
 ## Build và kiểm thử crypto
 
-```sh
-cmake -S . -B build
-cmake --build build --target CryptoTests Project02 -j2
-ctest --test-dir build -R CryptoTests --output-on-failure
+Module crypto có bộ kiểm thử riêng (`CryptoTests`), không yêu cầu GoogleTest.
+
+## Build và kiểm thử toàn bộ project trên Windows (MSYS2 UCRT64)
+
+Mở PowerShell tại thư mục gốc của project và chạy:
+
+```powershell
+$env:Path = "C:\msys64\ucrt64\bin;" + $env:Path
+cmake -S . -B build -G Ninja
+cmake --build build
+ctest --test-dir build --output-on-failure
 ```
 
-Test không cần GoogleTest. `Client`, `Sharing`, `Notes`, `Server` và `Storage`
-còn các phần TODO; module crypto hiện cung cấp primitive để các phần đó tích
-hợp, chưa tự chạy thành ứng dụng chia sẻ hoàn chỉnh.
+Các module Server và Storage đã có phần triển khai và bộ kiểm thử riêng. Client, Notes và Sharing vẫn cần được triển khai và tích hợp để hoàn thiện ứng dụng chia sẻ ghi chú.
