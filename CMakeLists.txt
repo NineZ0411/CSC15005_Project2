@@ -151,6 +151,7 @@ if(BUILD_TESTING)
     add_test(NAME CryptoTests COMMAND CryptoTests)
 
     include(tests/server_storage_tests.cmake)
+    include(tests/auth_tests.cmake)
 endif()
 
 # ==================================================
