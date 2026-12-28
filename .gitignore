@@ -1,19 +1,12 @@
-
-# Build output
+﻿# Build output
 /build/
 /cmake-build-*/
 /out/
-
-# Compiled files
-*.o
-*.obj
-*.a
-*.lib
-*.dll
-*.exe
-*.pdb
+/build-integration/
 
 # Runtime data
+/data/
+/smoke-test-notes/
 *.db
 *.sqlite
 *.sqlite3
@@ -30,6 +23,17 @@
 *.p12
 *.pfx
 
+# Compiled files
+*.o
+*.obj
+*.a
+*.lib
+*.dll
+*.exe
+*.pdb
+/jwt_tests
+/password_tests
+
 # IDE and editor
 .vscode/
 .idea/
@@ -43,8 +47,3 @@ Thumbs.db
 # Logs and temporary files
 *.log
 *.tmp
-
-*.pdf
-*.md
-!README.md
-/build-integration/

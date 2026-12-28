@@ -1,56 +1,217 @@
 # Project 02 - Chia sẻ ghi chú an toàn
 
-## Module mật mã
+Ứng dụng chia sẻ ghi chú an toàn được xây dựng bằng C++17.
 
-Module crypto viết bằng C++17 và OpenSSL 3, gồm:
+## 1. Chức năng chính
 
-- `include/crypto/aes.h`: AES-256-GCM. `AesGcmCiphertext` chứa riêng
-  ciphertext, nonce 12 byte và authentication tag 16 byte. Associated data
-  được xác thực nhưng không được mã hóa. `aes_decrypt()` ném exception nếu
-  xác thực thất bại; chỉ sử dụng plaintext khi hàm trả về thành công.
-- `include/crypto/dh.h`: Diffie–Hellman FFDHE2048. Public key dùng DER
-  SubjectPublicKeyInfo. Private key được lưu dạng PEM encrypted PKCS#8
-  (`ENCRYPTED PRIVATE KEY`), AES-256-CBC và PBKDF2 300.000 vòng lặp. Trên
-  POSIX, file private key được tạo với quyền chỉ chủ sở hữu đọc/ghi.
-- `include/crypto/key_derivation.h`: HKDF-SHA256, dẫn xuất khóa AES 32 byte
-  từ shared secret khác rỗng, salt và info do phía gọi cung cấp.
+- Đăng ký và đăng nhập người dùng.
+- Xác thực người dùng bằng JWT.
+- Xử lý mật khẩu bằng Argon2.
+- Mã hóa nội dung ghi chú bằng AES-256-GCM.
+- Lưu metadata bằng SQLite và dữ liệu ghi chú bằng file storage.
+- Chia sẻ ghi chú theo hai chế độ:
+  - **LinkSecret:** chia sẻ thông qua bí mật liên kết.
+  - **Diffie-Hellman:** trao đổi khóa bằng FFDHE2048 và dẫn xuất khóa bằng HKDF-SHA256.
+- Hỗ trợ thời hạn chia sẻ và giới hạn số lượt truy cập.
+- Cung cấp API HTTP REST cho client và server.
 
-## Quy ước tích hợp chia sẻ bằng DH
+## 2. Công nghệ sử dụng
 
-Luồng gọi hàm và cách đóng gói dữ liệu được mô tả trong
-[workflow.md](./workflow.md). Các quy ước chính:
+- C++17
+- CMake
+- OpenSSL
+- SQLite3
+- Argon2
+- nlohmann/json
+- cpp-httplib
+- GoogleTest
 
-- Mỗi ghi chú dùng một khóa AES-256 ngẫu nhiên; không gửi khóa này lên server.
-- Mỗi lần chia sẻ dùng salt ngẫu nhiên mới 32 byte.
-- HKDF `info` là chính xác các byte UTF-8 của
-  `CSC15005_Project2/share-key/v1`.
-- Associated data khi bọc khóa ghi chú là chính xác các byte UTF-8 của
-  `CSC15005_Project2/wrapped-note-key/v1`. Không dùng share ID làm AAD vì ID
-  có thể chỉ được server tạo sau khi nhận yêu cầu tạo share.
-- AES-GCM nonce, tag và ciphertext là các trường riêng; giữ nguyên từng byte.
-  Không bao giờ tái sử dụng nonce với cùng một khóa.
-- Public key lấy từ server phải được xác minh thuộc đúng người nhận. DH tự nó
-  không ngăn được tấn công giả mạo ở giữa.
-- `LinkSecret` là chế độ chia sẻ khác, không nằm trong các primitive crypto.
-  Nếu đặt bí mật trong URL fragment, chỉ client được đọc bí mật đó.
+## 3. Cấu trúc thư mục
 
-`ShareKeyEnvelope` hiện có trường public key tạm thời của người gửi. Trong
-luồng DH đề xuất, người gửi tạo cặp DH tạm thời cho mỗi share, còn người nhận
-dùng private key DH của tài khoản để tạo lại shared secret.
+```text
+Project02/
+├── config/
+│   └── .env.example
+├── include/
+│   ├── auth/
+│   ├── client/
+│   ├── common/
+│   ├── crypto/
+│   ├── notes/
+│   ├── server/
+│   ├── sharing/
+│   └── storage/
+├── src/
+│   ├── auth/
+│   ├── client/
+│   ├── crypto/
+│   ├── notes/
+│   ├── server/
+│   ├── sharing/
+│   ├── storage/
+│   └── main.cpp
+├── tests/
+├── CMakeLists.txt
+└── README.md
+```
 
-## Build và kiểm thử crypto
+## 4. Yêu cầu môi trường
 
-Module crypto có bộ kiểm thử riêng (`CryptoTests`), không yêu cầu GoogleTest.
+- Trình biên dịch hỗ trợ C++17.
+- CMake.
+- OpenSSL 3.0 trở lên.
+- SQLite3.
+- Argon2.
+- nlohmann/json.
+- GoogleTest để chạy các bài kiểm thử tương ứng.
+- Kết nối Internet trong lần cấu hình đầu tiên nếu CMake cần tải dependency qua FetchContent.
 
-## Build và kiểm thử toàn bộ project trên Windows (MSYS2 UCRT64)
+### Windows với MSYS2 UCRT64
 
-Mở PowerShell tại thư mục gốc của project và chạy:
+Thêm các thư mục MSYS2 vào PATH trong PowerShell:
 
 ```powershell
-$env:Path = "C:\msys64\ucrt64\bin;" + $env:Path
-cmake -S . -B build -G Ninja
-cmake --build build
+$env:Path = "C:\msys64\ucrt64\bin;C:\msys64\usr\bin;" + $env:Path
+```
+
+Kiểm tra công cụ:
+
+```powershell
+g++ --version
+cmake --version
+ninja --version
+openssl version
+```
+
+## 5. Cấu hình môi trường
+
+Tạo file `.env` từ file mẫu:
+
+```powershell
+Copy-Item config/.env.example .env
+```
+
+Ứng dụng đọc cấu hình từ biến môi trường của hệ điều hành. File `.env` là file mẫu tham khảo; không mặc định được tự động nạp bởi chương trình.
+
+### Biến bắt buộc
+
+- `JWT_SECRET`: khóa bí mật dùng để ký JWT, tối thiểu 32 ký tự.
+- `PASSWORD_PEPPER`: pepper dùng trong xử lý mật khẩu, tối thiểu 32 ký tự.
+
+Có thể tạo giá trị ngẫu nhiên bằng OpenSSL:
+
+```powershell
+$env:JWT_SECRET = (openssl rand -hex 32).Trim()
+$env:PASSWORD_PEPPER = (openssl rand -hex 32).Trim()
+```
+
+### Biến tùy chọn
+
+| Biến | Ý nghĩa | Giá trị mặc định |
+|---|---|---|
+| `NOTES_DB_PATH` | Đường dẫn SQLite database | `notes.db` |
+| `NOTES_STORAGE_DIR` | Thư mục lưu dữ liệu ghi chú | `data/notes` |
+| `SERVER_HOST` | Địa chỉ bind server | `127.0.0.1` |
+| `SERVER_PORT` | Cổng server | `8080` |
+
+Ví dụ:
+
+```powershell
+$env:NOTES_DB_PATH = "notes.db"
+$env:NOTES_STORAGE_DIR = "data/notes"
+$env:SERVER_HOST = "127.0.0.1"
+$env:SERVER_PORT = "8080"
+```
+
+Không đưa `.env`, JWT secret, password pepper, token hoặc private key lên Git.
+
+## 6. Build project
+
+Thực hiện tại thư mục gốc của project:
+
+```powershell
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build --parallel
+```
+
+Sau khi build thành công, executable server được tạo tại:
+
+```text
+build/Project02.exe
+```
+
+## 7. Chạy server
+
+Đảm bảo đã thiết lập `JWT_SECRET` và `PASSWORD_PEPPER`, sau đó chạy:
+
+```powershell
+.\build\Project02.exe
+```
+
+Địa chỉ mặc định:
+
+```text
+http://127.0.0.1:8080
+```
+
+Dừng server bằng `Ctrl+C`.
+
+Kiểm tra health endpoint:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8080/health
+```
+
+Kết quả thành công có trạng thái `ok`.
+
+## 8. Chạy kiểm thử
+
+Sau khi cấu hình và build project:
+
+```powershell
 ctest --test-dir build --output-on-failure
 ```
 
-Các module Server và Storage đã có phần triển khai và bộ kiểm thử riêng. Client, Notes và Sharing vẫn cần được triển khai và tích hợp để hoàn thiện ứng dụng chia sẻ ghi chú.
+Các nhóm kiểm thử của project bao gồm:
+
+- Crypto
+- Database
+- Transaction
+- File storage
+- API
+- Password
+- JWT
+- Authentication
+- Note manager
+- Sharing
+
+## 9. Các luồng đã kiểm thử thực tế
+
+### LinkSecret
+
+- Đăng ký và đăng nhập.
+- Mã hóa ghi chú bằng AES-256-GCM.
+- Upload và download ghi chú.
+- Tạo liên kết chia sẻ LinkSecret.
+- Truy cập liên kết và giải mã đúng nội dung ban đầu.
+
+### Diffie-Hellman
+
+- Sử dụng hai tài khoản người dùng riêng biệt.
+- Mỗi người tạo và công khai DH public key.
+- Người gửi tạo chia sẻ dành riêng cho người nhận.
+- Người nhận truy cập và giải mã đúng nội dung ghi chú.
+
+### Kiểm soát truy cập
+
+- Kiểm tra giới hạn số lượt truy cập.
+- Từ chối truy cập khi vượt quá giới hạn.
+- Từ chối truy cập khi liên kết hết hạn.
+
+## 10. Lưu ý bảo mật
+
+- Không lưu khóa AES của ghi chú dưới dạng plaintext trên server.
+- Không chia sẻ private key hoặc các giá trị bí mật.
+- Không commit file `.env` hoặc dữ liệu nhạy cảm.
+- Chỉ sử dụng HTTP localhost cho môi trường phát triển và kiểm thử. Khi triển khai qua mạng, cần cấu hình HTTPS và bảo vệ các bí mật môi trường.
+- Public key của người nhận cần được xác thực để giảm nguy cơ giả mạo khóa trong quá trình trao đổi khóa.
