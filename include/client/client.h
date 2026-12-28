@@ -47,8 +47,7 @@ public:
     );
 
     // Tải ghi chú đã mã hóa lên Server
-    bool upload_note(
-        const common::NoteId& note_id,
+    std::optional<common::NoteId> upload_note(
         const std::string& filename,
         const std::string& content_type,
         const common::Bytes& encrypted_data
@@ -70,6 +69,7 @@ public:
     // Tạo liên kết chia sẻ ghi chú
     std::optional<std::string> create_share(
         const common::NoteId& note_id,
+        const common::Aes256Key& note_key,
         const sharing::ShareOptions& options
     );
 

@@ -152,6 +152,7 @@ if(BUILD_TESTING)
 
     include(tests/server_storage_tests.cmake)
     include(tests/auth_tests.cmake)
+    include(tests/notes_sharing_tests.cmake)
 endif()
 
 # ==================================================

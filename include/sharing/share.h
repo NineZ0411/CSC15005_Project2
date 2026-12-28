@@ -80,6 +80,10 @@ struct SharedNote {
 
     // Nội dung ghi chú đã được mã hóa.
     common::Bytes encrypted_data;
+
+    // Khóa ghi chú được Client mở bọc cục bộ.
+    // Server không được lưu hoặc truyền trường này.
+    std::optional<common::Aes256Key> note_key;
 };
 
 } // namespace sharing
