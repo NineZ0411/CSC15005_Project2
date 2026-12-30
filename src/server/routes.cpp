@@ -290,6 +290,7 @@ void handle_register(
 
     send_json(res, 201, json{
         {"user_id", result.user_id},
+        {"display_name", result.display_name},
         {"token", result.token},
     });
 }
@@ -317,6 +318,7 @@ void handle_login(
 
     send_json(res, 200, json{
         {"user_id", result.user_id},
+        {"display_name", result.display_name},
         {"token", result.token},
     });
 }
@@ -544,6 +546,27 @@ void handle_create_share(
     send_json(res, 201, share_to_json(*share));
 }
 
+void handle_list_shares(
+    const httplib::Request& req,
+    httplib::Response& res,
+    auth::Auth& auth,
+    sharing::ShareManager& shares
+) {
+    const auto user = require_user(req, res, auth);
+    if (!user) return;
+
+    const auto owned_shares = shares.list_shares(*user);
+
+    json result = json::array();
+
+    for (const auto& share : owned_shares) {
+        result.push_back(share_to_json(share));
+    }
+
+    send_json(res, 200, result);
+}
+
+
 void handle_access_share(
     const httplib::Request& req, httplib::Response& res,
     auth::Auth& auth, sharing::ShareManager& shares
@@ -622,6 +645,92 @@ void handle_revoke_share(
     send_no_content(res);
 }
 
+void handle_record_received(
+    const httplib::Request& req,
+    httplib::Response& res,
+    auth::Auth& auth,
+    sharing::ShareManager& shares
+) {
+    const auto user = require_user(req, res, auth);
+    if (!user) return;
+
+    const common::ShareId share_id = req.matches[1];
+
+    if (!shares.record_received(share_id, *user)) {
+        send_error(res, 404, "share not found or unavailable");
+        return;
+    }
+
+    send_no_content(res);
+}
+
+void handle_count_received_notes(
+    const httplib::Request& req,
+    httplib::Response& res,
+    auth::Auth& auth,
+    sharing::ShareManager& shares
+) {
+    const auto user = require_user(req, res, auth);
+    if (!user) return;
+
+    const int count = shares.count_received_notes(*user);
+
+    send_json(res, 200, json{
+        {"count", count}
+    });
+}
+
+void handle_list_received_notes(
+    const httplib::Request& req,
+    httplib::Response& res,
+    auth::Auth& auth,
+    sharing::ShareManager& shares
+) {
+    const auto user = require_user(req, res, auth);
+    if (!user) return;
+
+    json items = json::array();
+
+    const auto received_notes = shares.list_received_notes(*user);
+
+    for (const auto& note : received_notes) {
+        items.push_back({
+            {"id", note.note_id},
+            {"filename", note.filename},
+            {"content_type", note.content_type},
+            {"first_received_at", note.first_received_at}
+        });
+    }
+
+    send_json(res, 200, json{
+        {"notes", items}
+    });
+}
+
+void handle_get_received_note(
+    const httplib::Request& req,
+    httplib::Response& res,
+    auth::Auth& auth,
+    sharing::ShareManager& shares
+) {
+    const auto user = require_user(req, res, auth);
+    if (!user) return;
+
+    const common::NoteId note_id = req.matches[1];
+
+    const auto note = shares.get_received_note(note_id, *user);
+
+    if (!note) {
+        send_error(res, 404, "received note not found");
+        return;
+    }
+
+    json out = note_to_json(*note);
+    out["encrypted_data"] = base64_encode(note->encrypted_data);
+
+    send_json(res, 200, out);
+}
+
 } // namespace
 
 // ======================================================================
@@ -697,6 +806,11 @@ void register_sharing_routes(
             handle_create_share(req, res, *auth, *shares);
         }));
 
+    server.Get("/api/shares", guarded(
+        [auth, shares](const httplib::Request& req, httplib::Response& res) {
+            handle_list_shares(req, res, *auth, *shares);
+        }));
+
     server.Get(kSharePattern, guarded(
         [auth, shares](const httplib::Request& req, httplib::Response& res) {
             handle_access_share(req, res, *auth, *shares);
@@ -706,6 +820,34 @@ void register_sharing_routes(
         [auth, shares](const httplib::Request& req, httplib::Response& res) {
             handle_revoke_share(req, res, *auth, *shares);
         }));
-}
+
+    server.Post(R"(/api/shares/([^/]+)/received)", guarded(
+        [auth, shares](const httplib::Request& req,
+                       httplib::Response& res) {
+            handle_record_received(req, res, *auth, *shares);
+        }));
+
+    server.Get("/api/received-notes", guarded(
+        [auth, shares](const httplib::Request& req,
+                       httplib::Response& res) {
+            handle_count_received_notes(req, res, *auth, *shares);
+        }));
+
+    server.Get("/api/received-notes/list", guarded(
+        [auth, shares](const httplib::Request& req,
+                    httplib::Response& res) {
+            handle_list_received_notes(req, res, *auth, *shares);
+        }));
+
+    server.Get(
+        R"(/api/received-notes/([A-Za-z0-9_-]{1,128}))",
+        guarded(
+            [auth, shares](const httplib::Request& req,
+                        httplib::Response& res) {
+                handle_get_received_note(req, res, *auth, *shares);
+            }
+        )
+    );
+    }
 
 } // namespace server

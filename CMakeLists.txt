@@ -164,3 +164,39 @@ message(STATUS "C++ Standard: ${CMAKE_CXX_STANDARD}")
 message(STATUS "OpenSSL: ${OPENSSL_VERSION}")
 message(STATUS "SQLite3: ${SQLite3_VERSION}")
 message(STATUS "Argon2 include: ${ARGON2_INCLUDE_DIR}")
+
+add_executable(SecureNoteClient src/client/local_app.cpp)
+target_link_libraries(SecureNoteClient PRIVATE httplib::httplib)
+
+
+# ==================================================
+# 9. Local OpenSSL Crypto Bridge
+# ==================================================
+
+add_executable(SecureNoteCryptoBridge
+    src/client/crypto_bridge.cpp
+
+    src/crypto/aes.cpp
+    src/crypto/dh.cpp
+    src/crypto/key_derivation.cpp
+)
+
+target_include_directories(SecureNoteCryptoBridge PRIVATE
+    ${PROJECT_SOURCE_DIR}/include
+)
+
+target_link_libraries(SecureNoteCryptoBridge PRIVATE
+    OpenSSL::Crypto
+    httplib::httplib
+    nlohmann_json::nlohmann_json
+)
+
+if(MSVC)
+    target_compile_options(SecureNoteCryptoBridge PRIVATE /W4)
+else()
+    target_compile_options(SecureNoteCryptoBridge PRIVATE
+        -Wall
+        -Wextra
+        -Wpedantic
+    )
+endif()

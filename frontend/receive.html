@@ -1,0 +1,1202 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureNote - Receive a Note</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        body {
+            background: #F4F8FE;
+        }
+
+        .receive-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .receive-sidebar {
+            width: 225px;
+            background: #FFFFFF;
+            border-right: 1px solid #E2ECF5;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .receive-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 8px;
+            margin-bottom: 42px;
+            color: #263B53;
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #4A90D9;
+            color: white;
+            border-radius: 11px;
+            font-size: 19px;
+        }
+
+        .sidebar-label {
+            color: #A0ADBC;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            padding: 0 12px;
+            margin-bottom: 12px;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            margin-bottom: 6px;
+            border-radius: 9px;
+            color: #71849A;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .sidebar-link:hover,
+        .sidebar-link.active {
+            background: #EAF4FF;
+            color: #4A90D9;
+        }
+
+        .sidebar-link i {
+            font-size: 16px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+        }
+
+        .help-card {
+            background: #EAF4FF;
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 20px;
+        }
+
+        .help-card strong {
+            font-size: 12px;
+        }
+
+        .help-card p {
+            color: #71849A;
+            font-size: 10px;
+            margin: 4px 0 0;
+        }
+
+        .account-area {
+            border-top: 1px solid #E2ECF5;
+            padding: 16px 4px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .account-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #D6EAFE;
+            color: #4A90D9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .account-info strong {
+            display: block;
+            font-size: 11px;
+        }
+
+        .account-info span {
+            color: #71849A;
+            font-size: 10px;
+        }
+
+        /* Main */
+        .receive-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            height: 68px;
+            background: #FFFFFF;
+            border-bottom: 1px solid #E2ECF5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+        }
+
+        .breadcrumb-text {
+            font-size: 12px;
+            color: #71849A;
+        }
+
+        .breadcrumb-text a {
+            color: #71849A;
+            text-decoration: none;
+        }
+
+        .breadcrumb-text strong {
+            color: #263B53;
+        }
+
+        .topbar-avatar {
+            width: 34px;
+            height: 34px;
+            background: #D6EAFE;
+            color: #4A90D9;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .receive-content {
+            max-width: 1050px;
+            margin: 0 auto;
+            padding: 34px 32px;
+        }
+
+        .page-heading {
+            margin-bottom: 26px;
+        }
+
+        .page-heading h2 {
+            font-size: 23px;
+            font-weight: 800;
+            margin: 0 0 7px;
+            color: #263B53;
+        }
+
+        .page-heading p {
+            color: #71849A;
+            font-size: 12px;
+            margin: 0;
+        }
+
+        /* Intro banner */
+        .receive-banner {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            background: linear-gradient(110deg, #E4F1FF, #F5F9FF);
+            border: 1px solid #D6EAFE;
+            border-radius: 14px;
+            padding: 22px 24px;
+            margin-bottom: 24px;
+        }
+
+        .banner-icon {
+            width: 52px;
+            height: 52px;
+            flex-shrink: 0;
+            border-radius: 14px;
+            background: #FFFFFF;
+            color: #4A90D9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 25px;
+        }
+
+        .receive-banner h3 {
+            font-size: 14px;
+            font-weight: 700;
+            color: #365C82;
+            margin: 0 0 5px;
+        }
+
+        .receive-banner p {
+            color: #71849A;
+            font-size: 11px;
+            margin: 0;
+            line-height: 1.6;
+        }
+
+        /* Cards */
+        .receive-card {
+            background: #FFFFFF;
+            border: 1px solid #E2ECF5;
+            border-radius: 14px;
+            box-shadow: 0 8px 28px rgba(65, 115, 165, 0.07);
+            overflow: hidden;
+        }
+
+        .card-heading {
+            padding: 19px 24px;
+            border-bottom: 1px solid #E2ECF5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-heading strong {
+            font-size: 13px;
+            color: #263B53;
+        }
+
+        .card-heading small {
+            color: #8A9AAF;
+            font-size: 10px;
+        }
+
+        .card-body {
+            padding: 25px 24px;
+        }
+
+        .field-label {
+            display: block;
+            color: #71849A;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            margin-bottom: 9px;
+        }
+
+        .form-control {
+            border: 1px solid #E2ECF5;
+            border-radius: 9px;
+            padding: 12px 14px;
+            font-size: 12px;
+            color: #263B53;
+        }
+
+        .form-control:focus {
+            border-color: #4A90D9;
+            box-shadow: 0 0 0 3px rgba(74, 144, 217, 0.12);
+        }
+
+        .field-hint {
+            color: #94A3B4;
+            font-size: 10px;
+            margin-top: 7px;
+        }
+
+        /* Method selection */
+        .method-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 13px;
+            border: 1px solid #E2ECF5;
+            border-radius: 11px;
+            padding: 16px;
+            cursor: pointer;
+            transition: 0.2s;
+            height: 100%;
+        }
+
+        .method-option:hover {
+            border-color: #8DBEF0;
+            background: #F8FBFF;
+        }
+
+        .method-option.selected {
+            border-color: #4A90D9;
+            background: #F0F7FF;
+            box-shadow: 0 0 0 2px rgba(74, 144, 217, 0.08);
+        }
+
+        .method-option input {
+            margin-top: 4px;
+            accent-color: #4A90D9;
+        }
+
+        .method-icon {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+        }
+
+        .method-icon.link {
+            background: #EAF4FF;
+            color: #4A90D9;
+        }
+
+        .method-icon.dh {
+            background: #F0EDFF;
+            color: #8B78D6;
+        }
+
+        .method-text strong {
+            display: block;
+            color: #263B53;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .method-text span {
+            display: block;
+            color: #8191A4;
+            font-size: 10px;
+            line-height: 1.5;
+        }
+
+        .method-fields {
+            margin-top: 22px;
+            padding-top: 21px;
+            border-top: 1px solid #E2ECF5;
+        }
+
+        .btn-receive {
+            width: 100%;
+            background: #4A90D9;
+            color: #FFFFFF;
+            border: none;
+            border-radius: 9px;
+            padding: 13px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: 23px;
+            transition: 0.2s;
+        }
+
+        .btn-receive:hover {
+            background: #367FCB;
+            color: white;
+        }
+
+        .btn-receive:disabled {
+            background: #A9C9E9;
+            cursor: not-allowed;
+        }
+
+        /* Result */
+        .result-card {
+            margin-top: 24px;
+            display: none;
+        }
+
+        .result-card.show {
+            display: block;
+        }
+
+        .result-success {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 17px 22px;
+            background: #E5F5EC;
+            border-bottom: 1px solid #D6EBDD;
+        }
+
+        .result-success i {
+            color: #37A875;
+            font-size: 21px;
+        }
+
+        .result-success strong {
+            display: block;
+            font-size: 12px;
+            color: #367B59;
+        }
+
+        .result-success span {
+            display: block;
+            font-size: 10px;
+            color: #69917B;
+            margin-top: 3px;
+        }
+
+        .result-content {
+            padding: 24px;
+        }
+
+        .result-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #263B53;
+            margin-bottom: 15px;
+        }
+
+        .result-note {
+            color: #526A83;
+            font-size: 13px;
+            line-height: 1.9;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .result-footer {
+            border-top: 1px solid #E2ECF5;
+            padding: 14px 24px;
+            color: #8A9AAF;
+            font-size: 10px;
+        }
+
+        .security-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            background: #FFFFFF;
+            border: 1px solid #E2ECF5;
+            border-radius: 12px;
+            padding: 17px;
+            margin-top: 24px;
+        }
+
+        .security-note i {
+            color: #4A90D9;
+            font-size: 19px;
+        }
+
+        .security-note strong {
+            display: block;
+            color: #365C82;
+            font-size: 11px;
+            margin-bottom: 4px;
+        }
+
+        .security-note p {
+            color: #71849A;
+            font-size: 10px;
+            margin: 0;
+            line-height: 1.6;
+        }
+
+        .toast-message {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            background: #263B53;
+            color: white;
+            padding: 13px 20px;
+            border-radius: 9px;
+            font-size: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            z-index: 1000;
+        }
+
+        @media (max-width: 768px) {
+            .receive-sidebar {
+                display: none;
+            }
+
+            .topbar {
+                padding: 0 18px;
+            }
+
+            .receive-content {
+                padding: 24px 16px;
+            }
+
+            .receive-banner {
+                align-items: flex-start;
+                padding: 17px;
+            }
+
+            .card-body {
+                padding: 20px 17px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="receive-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="receive-sidebar">
+
+        <div class="receive-brand">
+            <div class="brand-icon">S</div>
+            SecureNote
+        </div>
+
+        <div class="sidebar-label">WORKSPACE</div>
+
+        <a href="dashboard.html" class="sidebar-link">
+            <i class="bi bi-grid-fill"></i>
+            Dashboard
+        </a>
+
+        <a href="dashboard.html" class="sidebar-link">
+            <i class="bi bi-file-earmark-text"></i>
+            My Notes
+        </a>
+
+        <a href="dashboard.html" class="sidebar-link">
+            <i class="bi bi-arrow-up-right"></i>
+            Shared Notes
+        </a>
+
+        <div class="sidebar-label mt-4">TOOLS</div>
+
+        <a href="receive.html" class="sidebar-link active">
+            <i class="bi bi-unlock-fill"></i>
+            Receive a Note
+        </a>
+
+        <div class="sidebar-bottom">
+            <div class="account-area">
+                <div class="account-avatar" id="accountAvatar">SN</div>
+                <div class="account-info">
+                    <strong id="accountName">Account</strong>
+                    <span>Personal account</span>
+                </div>
+            </div>
+
+        </div>
+    </aside>
+
+
+    <!-- MAIN -->
+    <main class="receive-main">
+
+        <header class="topbar">
+            <div class="breadcrumb-text">
+                <a href="dashboard.html">Workspace</a>
+                <span class="mx-2">/</span>
+                <strong>Receive a Note</strong>
+            </div>
+
+            <div class="topbar-avatar">TP</div>
+        </header>
+
+
+        <section class="receive-content">
+
+            <!-- PAGE HEADING -->
+            <div class="page-heading">
+                <h2>Receive a Note</h2>
+                <p>Access a securely shared note using the information provided by its owner.</p>
+            </div>
+
+
+            <!-- INTRO BANNER -->
+            <div class="receive-banner">
+                <div class="banner-icon">
+                    <i class="bi bi-shield-lock-fill"></i>
+                </div>
+
+                <div>
+                    <h3>Your shared note, protected from end to end.</h3>
+                    <p>
+                        Enter the sharing link and choose the matching decryption method
+                        to access the note securely.
+                    </p>
+                </div>
+            </div>
+
+
+            <!-- RECEIVE FORM -->
+            <div class="receive-card">
+
+                <div class="card-heading">
+                    <strong>
+                        <i class="bi bi-envelope-arrow-down me-2" style="color:#4A90D9;"></i>
+                        Note Access
+                    </strong>
+
+                    <small>Secure access</small>
+                </div>
+
+
+                <div class="card-body">
+
+                    <form id="receiveForm">
+
+                        <!-- SHARE LINK -->
+                        <div class="mb-4">
+                            <label class="field-label" for="shareLink">
+                                SHARING LINK
+                            </label>
+
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="shareLink"
+                                placeholder="Paste the sharing link here..."
+                                required
+                            >
+
+                            <div class="field-hint">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Ask the note owner to provide you with the sharing link.
+                            </div>
+                        </div>
+
+
+                        <!-- METHOD -->
+                        <label class="field-label">
+                            DECRYPTION METHOD
+                        </label>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+                                <label class="method-option selected" id="linkOption">
+
+                                    <input
+                                        type="radio"
+                                        name="decryptionMethod"
+                                        value="link_secret"
+                                        checked
+                                    >
+
+                                    <div class="method-icon link">
+                                        <i class="bi bi-key-fill"></i>
+                                    </div>
+
+                                    <div class="method-text">
+                                        <strong>Link Secret</strong>
+                                        <span>
+                                            Use the secret provided by the note owner
+                                            to access the shared note.
+                                        </span>
+                                    </div>
+
+                                </label>
+                            </div>
+
+
+                            <div class="col-md-6">
+                                <label class="method-option" id="dhOption">
+
+                                    <input
+                                        type="radio"
+                                        name="decryptionMethod"
+                                        value="diffie_hellman"
+                                    >
+
+                                    <div class="method-icon dh">
+                                        <i class="bi bi-shield-lock"></i>
+                                    </div>
+
+                                    <div class="method-text">
+                                        <strong>Diffie-Hellman</strong>
+                                        <span>
+                                            Use your recipient private key to
+                                            establish the shared decryption key.
+                                        </span>
+                                    </div>
+
+                                </label>
+                            </div>
+
+                        </div>
+
+
+                        <!-- LINK SECRET FIELDS -->
+                        <div class="method-fields" id="linkSecretFields">
+                            <div class="alert alert-info mb-0" style="font-size:12px;">
+                                <i class="bi bi-shield-lock me-1"></i>
+                                Link Secret is securely included in the sharing link.
+                                No additional secret input is required.
+                            </div>
+                        </div>
+
+
+                        <!-- DIFFIE-HELLMAN FIELDS -->
+                        <div class="method-fields d-none" id="dhFields">
+
+                            <div class="alert alert-info mb-3" style="font-size:12px;">
+                                <i class="bi bi-shield-lock me-1"></i>
+                                Your encrypted DH private key remains on this device.
+                                The local Crypto Bridge will unlock it for decryption.
+                            </div>
+
+                            <label class="field-label" for="dhPassphrase">
+                                DH IDENTITY PASSPHRASE
+                            </label>
+
+                            <input
+                                type="password"
+                                class="form-control"
+                                id="dhPassphrase"
+                                placeholder="Enter your DH identity passphrase..."
+                                autocomplete="current-password"
+                            >
+
+                            <div class="field-hint">
+                                Enter the passphrase used when initializing your local
+                                Diffie-Hellman identity. It is sent only to the local
+                                Crypto Bridge, not to the sharing server.
+                            </div>
+
+                        </div>
+
+
+                        <button type="submit" class="btn-receive" id="receiveButton">
+                            <i class="bi bi-unlock-fill me-2"></i>
+                            Access Shared Note
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+
+            <!-- RESULT AREA -->
+            <div class="receive-card result-card" id="resultCard">
+
+                <div class="result-success">
+                    <i class="bi bi-check-circle-fill"></i>
+
+                    <div>
+                        <strong>Note decrypted successfully</strong>
+                        <span>The shared note has been retrieved and decrypted in your browser.</span>
+                    </div>
+                </div>
+
+                <div class="result-content">
+
+                    <div class="field-label">DECRYPTED NOTE</div>
+
+                    <div class="result-title" id="resultTitle">
+                        Sample Shared Note
+                    </div>
+
+                    <div class="result-note" id="resultContent">
+                        This is an example of a received note.
+                    </div>
+
+                </div>
+
+                <div class="result-footer">
+                    <i class="bi bi-shield-check me-1"></i>
+                    <i class="bi bi-shield-check me-1"></i>
+                    Decrypted locally using AES-256-GCM.
+                </div>
+
+            </div>
+
+
+            <!-- SECURITY NOTE -->
+            <div class="security-note">
+                <i class="bi bi-shield-lock-fill"></i>
+
+                <div>
+                    <strong>Keep your credentials private</strong>
+                    <p>
+                        Never share your private key or expose your sharing link.
+                        The Link Secret is carried in the URL fragment and is never
+                        sent to the backend. Note decryption is performed locally
+                        in your browser using AES-256-GCM.
+                    </p>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<div id="toastMessage" class="toast-message d-none"></div>
+
+<script src="js/api.js"></script>
+<script src="js/sharing.js"></script>
+<script src="js/crypto_bridge.js"></script>
+
+<script>
+    const linkOption = document.getElementById("linkOption");
+    const dhOption = document.getElementById("dhOption");
+
+    const linkSecretFields = document.getElementById("linkSecretFields");
+    const dhFields = document.getElementById("dhFields");
+
+    const receiveForm = document.getElementById("receiveForm");
+    const shareLinkInput = document.getElementById("shareLink");
+    const receiveButton = document.getElementById("receiveButton");
+    const resultCard = document.getElementById("resultCard");
+
+    const resultTitle = document.getElementById("resultTitle");
+    const resultContent = document.getElementById("resultContent");
+
+    // Hiển thị thông báo
+    function showToast(message) {
+        const toast = document.getElementById("toastMessage");
+
+        toast.textContent = message;
+        toast.classList.remove("d-none");
+
+        setTimeout(() => {
+            toast.classList.add("d-none");
+        }, 3500);
+    }
+
+    // Lấy share ID và fragment từ đường link
+    function parseShareLink(value) {
+        let url;
+
+        try {
+            url = new URL(value.trim(), window.location.href);
+        } catch {
+            throw new Error("Invalid sharing link.");
+        }
+
+        const shareId = url.searchParams.get("id");
+
+        if (!shareId) {
+            throw new Error("Sharing link does not contain a share ID.");
+        }
+
+        return {
+            shareId,
+            hash: url.hash
+        };
+    }
+
+    // Tự điền link khi người nhận mở trực tiếp receive.html?id=...
+    if (window.location.search) {
+        shareLinkInput.value = window.location.href;
+    }
+
+    // Chuyển đổi phương thức giải mã
+    document.querySelectorAll(
+        'input[name="decryptionMethod"]'
+    ).forEach(input => {
+        input.addEventListener("change", function () {
+            const isLinkSecret = this.value === "link_secret";
+
+            linkOption.classList.toggle("selected", isLinkSecret);
+            dhOption.classList.toggle("selected", !isLinkSecret);
+
+            linkSecretFields.classList.toggle("d-none", !isLinkSecret);
+            dhFields.classList.toggle("d-none", isLinkSecret);
+
+            resultCard.classList.remove("show");
+        });
+    });
+
+    // Xử lý nhận và giải mã ghi chú
+    receiveForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        resultCard.classList.remove("show");
+
+        const method = document.querySelector(
+            'input[name="decryptionMethod"]:checked'
+        )?.value;
+
+        const originalButtonContent = receiveButton.innerHTML;
+
+        try {
+            receiveButton.disabled = true;
+            receiveButton.innerHTML =
+                '<span class="spinner-border spinner-border-sm me-2"></span>Decrypting...';
+
+            // 1. Phân tích sharing link
+            const { shareId, hash } = parseShareLink(
+                shareLinkInput.value
+            );
+
+            let data;
+            let noteKeyBase64;
+
+            // 2. Lấy thông tin tài khoản hiện tại
+            const token = sessionStorage.getItem("securenote_token");
+            const currentUserId = sessionStorage.getItem(
+                "securenote_user_id"
+            );
+
+            // 3. Xử lý theo phương thức giải mã
+            if (method === "link_secret") {
+
+                // Link Secret không bắt buộc đăng nhập
+                data = await SecureNoteAPI.getShare(
+                    shareId,
+                    { includeAuth: Boolean(token) }
+                );
+
+                if (!data || !data.share || !data.encrypted_data) {
+                    throw new Error(
+                        "Invalid response from sharing server."
+                    );
+                }
+
+                const keyMode = String(
+                    data.share.key_mode || ""
+                ).toLowerCase().replace(/[-_]/g, "");
+
+                if (keyMode !== "linksecret") {
+                    throw new Error(
+                        "This share does not use Link Secret."
+                    );
+                }
+
+                if (!hash.startsWith("#v1.")) {
+                    throw new Error(
+                        "This Link Secret URL is missing its secret fragment."
+                    );
+                }
+
+                // Khôi phục khóa AES từ fragment
+                noteKeyBase64 = await unwrapLinkSecretNoteKey(hash);
+
+            } else if (method === "diffie_hellman") {
+
+                // DH bắt buộc đăng nhập đúng tài khoản người nhận
+                if (!token || !currentUserId) {
+                    throw new Error(
+                        "Please log in with the recipient account before opening this DH note."
+                    );
+                }
+
+                const passphrase = document.getElementById(
+                    "dhPassphrase"
+                )?.value;
+
+                if (!passphrase) {
+                    throw new Error(
+                        "Please enter your DH identity passphrase."
+                    );
+                }
+
+                if (
+                    typeof checkCryptoBridge !== "function" ||
+                    typeof unwrapNoteKeyForRecipient !== "function"
+                ) {
+                    throw new Error(
+                        "Crypto Bridge helpers are unavailable. Please refresh the page."
+                    );
+                }
+
+                // Kiểm tra Bridge trên máy người nhận
+                showToast("Connecting to local Crypto Bridge...");
+
+                await checkCryptoBridge();
+
+                // Lấy share bằng JWT của người nhận
+                data = await SecureNoteAPI.getShare(
+                    shareId,
+                    { includeAuth: true }
+                );
+
+                if (!data || !data.share || !data.encrypted_data) {
+                    throw new Error(
+                        "Invalid response from sharing server."
+                    );
+                }
+
+                const keyMode = String(
+                    data.share.key_mode || ""
+                ).toLowerCase().replace(/[-_]/g, "");
+
+                if (keyMode !== "diffiehellman") {
+                    throw new Error(
+                        "This share does not use Diffie-Hellman."
+                    );
+                }
+
+                // Kiểm tra đúng người nhận
+                const recipientId = data.share.recipient_id;
+
+                if (
+                    !recipientId ||
+                    recipientId.toLowerCase() !== currentUserId.toLowerCase()
+                ) {
+                    throw new Error(
+                        "This DH share is not addressed to your account."
+                    );
+                }
+
+                // Kiểm tra envelope
+                const keyEnvelope = data.share.key_envelope;
+
+                if (
+                    !keyEnvelope ||
+                    typeof validateKeyEnvelope !== "function" ||
+                    !validateKeyEnvelope(keyEnvelope)
+                ) {
+                    throw new Error(
+                        "The Diffie-Hellman key envelope is invalid."
+                    );
+                }
+
+                // Bridge dùng private key cục bộ để khôi phục note key
+                showToast("Decrypting note key with your DH identity...");
+
+                noteKeyBase64 = await unwrapNoteKeyForRecipient(
+                    currentUserId,
+                    passphrase,
+                    keyEnvelope
+                );
+
+                if (!noteKeyBase64) {
+                    throw new Error(
+                        "Could not recover the note encryption key."
+                    );
+                }
+
+            } else {
+                throw new Error(
+                    "Please select a valid decryption method."
+                );
+            }
+
+            // 4. Giải mã nội dung ghi chú bằng AES-256-GCM
+            showToast("Decrypting shared note...");
+
+            const plaintextBytes = await decryptNoteFromCombinedBase64(
+                data.encrypted_data,
+                noteKeyBase64
+            );
+
+            const plaintext = new TextDecoder(
+                "utf-8",
+                { fatal: true }
+            ).decode(plaintextBytes);
+
+            // 5. Chỉ ghi Received Notes sau khi giải mã thành công
+            let receiptRecorded = false;
+
+            if (token && currentUserId) {
+                try {
+                    await SecureNoteAPI.recordReceived(shareId);
+                    receiptRecorded = true;
+
+                    const noteId = data.share?.note_id;
+
+                    if (
+                        noteId &&
+                        typeof cacheNoteKey === "function"
+                    ) {
+                        cacheNoteKey(noteId, noteKeyBase64);
+                        console.log(
+                            "Received note recorded and key cached."
+                        );
+                    }
+
+                } catch (receiptError) {
+                    console.error(
+                        "Could not record received note:",
+                        receiptError
+                    );
+                }
+            }
+
+            // 6. Hiển thị ghi chú đã giải mã
+            resultTitle.textContent = data.filename || "Shared Note";
+            resultContent.textContent = plaintext;
+
+            const successTitle = document.querySelector(
+                "#resultCard .result-success strong"
+            );
+
+            const successDescription = document.querySelector(
+                "#resultCard .result-success span"
+            );
+
+            if (successTitle) {
+                successTitle.textContent =
+                    "Note decrypted successfully";
+            }
+
+            if (successDescription) {
+                successDescription.textContent =
+                    method === "diffie_hellman"
+                        ? "The note was decrypted using your local Diffie-Hellman identity."
+                        : "The shared note has been retrieved and decrypted in your browser.";
+            }
+
+            resultCard.classList.add("show");
+
+            resultCard.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+            if (token && currentUserId && !receiptRecorded) {
+                showToast(
+                    "Note decrypted, but Received Notes history could not be updated."
+                );
+            } else {
+                showToast("Note decrypted successfully!");
+            }
+
+            // Xóa passphrase khỏi ô nhập sau khi xử lý
+            const passphraseInput = document.getElementById(
+                "dhPassphrase"
+            );
+
+            if (passphraseInput) {
+                passphraseInput.value = "";
+            }
+
+        } catch (error) {
+            console.error("Receive note error:", error);
+
+            showToast(
+                error.message ||
+                "Unable to retrieve or decrypt this note."
+            );
+
+        } finally {
+            receiveButton.disabled = false;
+            receiveButton.innerHTML = originalButtonContent;
+        }
+    });
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const userId = sessionStorage.getItem("securenote_user_id");
+    const displayName =
+        sessionStorage.getItem("securenote_display_name") || userId;
+
+    const accountName = document.getElementById("accountName");
+    const accountAvatar = document.getElementById("accountAvatar");
+
+    if (!userId) {
+        if (accountName) accountName.textContent = "Account";
+        if (accountAvatar) accountAvatar.textContent = "SN";
+        return;
+    }
+
+    const name = displayName || "Account";
+
+    const initials = name
+        .split(/[._@-]/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(part => part.charAt(0).toUpperCase())
+        .join("") || "SN";
+
+    if (accountName) accountName.textContent = name;
+    if (accountAvatar) accountAvatar.textContent = initials;
+});
+</script>
+
+</body>
+</html>

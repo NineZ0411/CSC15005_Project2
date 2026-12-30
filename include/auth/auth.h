@@ -15,6 +15,7 @@ namespace auth {
 struct AuthResult {
     bool success = false;
     common::UserId user_id;
+    std::string display_name;
     std::string token;
     std::string message;
 };

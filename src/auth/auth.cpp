@@ -60,10 +60,15 @@ AuthResult failure(const std::string& message) {
     return result;
 }
 
-AuthResult success(const common::UserId& user_id, const std::string& token) {
+AuthResult success(
+    const common::UserId& user_id,
+    const std::string& display_name,
+    const std::string& token
+) {
     AuthResult result;
     result.success = true;
     result.user_id = user_id;
+    result.display_name = display_name;
     result.token = token;
     return result;
 }
@@ -141,13 +146,47 @@ Auth::Auth(
 }
 
 bool Auth::initialize() {
+    if (!database_.execute(
+            "CREATE TABLE IF NOT EXISTS users ("
+            "id TEXT NOT NULL PRIMARY KEY, "
+            "username TEXT NOT NULL UNIQUE COLLATE NOCASE, "
+            "password_hash TEXT NOT NULL, "
+            "dh_public_key BLOB, "
+            "created_at INTEGER NOT NULL)"
+        )) {
+        return false;
+    }
+
+    // Kiểm tra display_name đã tồn tại chưa.
+    const auto columns = database_.query("PRAGMA table_info(users)");
+
+    bool has_display_name = false;
+
+    for (const auto& column : columns) {
+        if (column.size() > 1) {
+            const auto* name = std::get_if<std::string>(&column[1]);
+
+            if (name && *name == "display_name") {
+                has_display_name = true;
+                break;
+            }
+        }
+    }
+
+    // Migration cho database cũ.
+    if (!has_display_name) {
+        if (!database_.execute(
+                "ALTER TABLE users ADD COLUMN display_name TEXT NOT NULL DEFAULT ''"
+            )) {
+            return false;
+        }
+    }
+
+    // Tài khoản cũ chưa có tên hiển thị:
+    // dùng username hiện có làm giá trị mặc định.
     return database_.execute(
-        "CREATE TABLE IF NOT EXISTS users ("
-        "id TEXT NOT NULL PRIMARY KEY, "
-        "username TEXT NOT NULL UNIQUE COLLATE NOCASE, "
-        "password_hash TEXT NOT NULL, "
-        "dh_public_key BLOB, "
-        "created_at INTEGER NOT NULL)"
+        "UPDATE users SET display_name = username "
+        "WHERE display_name = ''"
     );
 }
 
@@ -179,9 +218,10 @@ AuthResult Auth::register_user(
     }
 
     if (!database_.execute(
-            "INSERT INTO users (id, username, password_hash, created_at) "
-            "VALUES (?, ?, ?, ?)",
-            {user_id, user_id, password_hash, unix_now()}
+            "INSERT INTO users "
+            "(id, username, display_name, password_hash, created_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            {user_id, user_id, username, password_hash, unix_now()}
         ) ||
         !transaction.commit()) {
         throw std::runtime_error(
@@ -189,8 +229,9 @@ AuthResult Auth::register_user(
         );
     }
 
-    return success(
-        user_id, Jwt::generate(user_id, jwt_secret_, kTokenLifetime)
+        return success(
+        user_id, username,
+        Jwt::generate(user_id, jwt_secret_, kTokenLifetime)
     );
 }
 
@@ -203,7 +244,8 @@ AuthResult Auth::login(
     }
 
     const auto rows = database_.query(
-        "SELECT id, password_hash FROM users WHERE username = ?",
+        "SELECT id, password_hash, display_name "
+        "FROM users WHERE username = ?",
         {to_user_id(username)}
     );
     const bool found = !rows.empty();
@@ -218,8 +260,12 @@ AuthResult Auth::login(
     }
 
     const common::UserId user_id = std::get<std::string>(rows[0][0]);
+    const std::string display_name =
+        std::get<std::string>(rows[0][2]);
+
     return success(
-        user_id, Jwt::generate(user_id, jwt_secret_, kTokenLifetime)
+        user_id, display_name,
+        Jwt::generate(user_id, jwt_secret_, kTokenLifetime)
     );
 }
 

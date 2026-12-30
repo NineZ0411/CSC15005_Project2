@@ -1,0 +1,883 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureNote - Note Editor</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <!-- Shared stylesheet -->
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        body {
+            background: #F4F8FE;
+        }
+
+        .editor-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .editor-sidebar {
+            width: 225px;
+            background: #FFFFFF;
+            border-right: 1px solid #E2ECF5;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .editor-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 8px;
+            margin-bottom: 42px;
+            color: #263B53;
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #4A90D9;
+            color: white;
+            border-radius: 11px;
+            font-size: 19px;
+        }
+
+        .sidebar-label {
+            color: #A0ADBC;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            padding: 0 12px;
+            margin-bottom: 12px;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            margin-bottom: 6px;
+            border-radius: 9px;
+            color: #71849A;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .sidebar-link:hover,
+        .sidebar-link.active {
+            background: #EAF4FF;
+            color: #4A90D9;
+        }
+
+        .sidebar-link i {
+            font-size: 16px;
+        }
+
+        .sidebar-bottom {
+            margin-top: auto;
+        }
+
+        .help-card {
+            background: #EAF4FF;
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 20px;
+        }
+
+        .help-card strong {
+            font-size: 12px;
+        }
+
+        .help-card p {
+            color: #71849A;
+            font-size: 10px;
+            margin: 4px 0 0;
+        }
+
+        .account-area {
+            border-top: 1px solid #E2ECF5;
+            padding: 16px 4px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .account-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #D6EAFE;
+            color: #4A90D9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .account-info strong {
+            display: block;
+            font-size: 11px;
+        }
+
+        .account-info span {
+            color: #71849A;
+            font-size: 10px;
+        }
+
+        /* Main content */
+        .editor-main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            height: 68px;
+            background: #FFFFFF;
+            border-bottom: 1px solid #E2ECF5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+        }
+
+        .breadcrumb-text {
+            font-size: 12px;
+            color: #71849A;
+        }
+
+        .breadcrumb-text a {
+            color: #71849A;
+            text-decoration: none;
+        }
+
+        .breadcrumb-text strong {
+            color: #263B53;
+        }
+
+        .topbar-avatar {
+            width: 34px;
+            height: 34px;
+            background: #D6EAFE;
+            color: #4A90D9;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .editor-content {
+            max-width: 1050px;
+            margin: 0 auto;
+            padding: 32px;
+        }
+
+        .page-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 26px;
+        }
+
+        .page-heading h2 {
+            font-size: 23px;
+            font-weight: 800;
+            margin: 0 0 6px;
+            color: #263B53;
+        }
+
+        .page-heading p {
+            color: #71849A;
+            font-size: 12px;
+            margin: 0;
+        }
+
+        .editor-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-editor-primary {
+            background: #4A90D9;
+            color: white;
+            border: none;
+            border-radius: 9px;
+            padding: 10px 17px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .btn-editor-primary:hover {
+            background: #367FCB;
+            color: white;
+        }
+
+        .btn-editor-outline {
+            background: white;
+            color: #4A90D9;
+            border: 1px solid #8DBEF0;
+            border-radius: 9px;
+            padding: 9px 16px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .editor-card {
+            background: white;
+            border: 1px solid #E2ECF5;
+            border-radius: 14px;
+            box-shadow: 0 8px 28px rgba(65, 115, 165, 0.07);
+            overflow: hidden;
+        }
+
+        .editor-card-header {
+            padding: 18px 24px;
+            border-bottom: 1px solid #E2ECF5;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .editor-card-header strong {
+            font-size: 13px;
+        }
+
+        .save-status {
+            color: #71849A;
+            font-size: 11px;
+        }
+
+        .save-status i {
+            color: #37A875;
+            margin-right: 5px;
+        }
+
+        .editor-fields {
+            padding: 28px 32px;
+        }
+
+        .field-label {
+            display: block;
+            color: #71849A;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            margin-bottom: 10px;
+        }
+
+        .title-input {
+            width: 100%;
+            border: none;
+            outline: none;
+            color: #263B53;
+            font-size: 25px;
+            font-weight: 700;
+            padding: 0 0 18px;
+            border-bottom: 1px solid #E2ECF5;
+            margin-bottom: 24px;
+        }
+
+        .title-input::placeholder {
+            color: #B6C3D1;
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+            padding: 10px;
+            background: #F7FAFE;
+            border: 1px solid #E2ECF5;
+            border-radius: 9px 9px 0 0;
+        }
+
+        .toolbar button {
+            width: 32px;
+            height: 32px;
+            border: none;
+            border-radius: 6px;
+            background: transparent;
+            color: #526A83;
+            font-size: 14px;
+        }
+
+        .toolbar button:hover {
+            background: #E2ECF5;
+            color: #367FCB;
+        }
+
+        .toolbar-divider {
+            width: 1px;
+            height: 20px;
+            background: #DCE6F0;
+            margin: 0 5px;
+        }
+
+        .note-content {
+            min-height: 350px;
+            padding: 22px;
+            border: 1px solid #E2ECF5;
+            border-top: none;
+            border-radius: 0 0 9px 9px;
+            outline: none;
+            color: #40566E;
+            font-size: 14px;
+            line-height: 1.9;
+        }
+
+        .note-content:empty::before {
+            content: attr(data-placeholder);
+            color: #AAB8C7;
+            pointer-events: none;
+        }
+
+        .note-content:focus {
+            border-color: #8DBEF0;
+        }
+
+        .editor-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 16px 24px;
+            border-top: 1px solid #E2ECF5;
+            color: #8A9AAF;
+            font-size: 10px;
+        }
+
+        .editor-footer strong {
+            color: #526A83;
+            font-weight: 600;
+        }
+
+        .security-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            background: #EAF4FF;
+            border: 1px solid #D6EAFE;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 20px;
+        }
+
+        .security-note i {
+            color: #4A90D9;
+            font-size: 19px;
+        }
+
+        .security-note strong {
+            display: block;
+            color: #365C82;
+            font-size: 11px;
+            margin-bottom: 4px;
+        }
+
+        .security-note p {
+            color: #71849A;
+            font-size: 10px;
+            margin: 0;
+        }
+
+        .toast-message {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            background: #263B53;
+            color: white;
+            padding: 13px 20px;
+            border-radius: 9px;
+            font-size: 12px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            z-index: 1000;
+        }
+
+        @media (max-width: 768px) {
+            .editor-sidebar {
+                display: none;
+            }
+
+            .topbar {
+                padding: 0 18px;
+            }
+
+            .editor-content {
+                padding: 22px 16px;
+            }
+
+            .page-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .editor-fields {
+                padding: 22px 18px;
+            }
+
+            .title-input {
+                font-size: 21px;
+            }
+
+            .note-content {
+                min-height: 280px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="editor-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="editor-sidebar">
+
+        <div class="editor-brand">
+            <div class="brand-icon">S</div>
+            SecureNote
+        </div>
+
+        <div class="sidebar-label">WORKSPACE</div>
+
+        <a href="dashboard.html" class="sidebar-link">
+            <i class="bi bi-grid-fill"></i>
+            Dashboard
+        </a>
+
+        <a href="dashboard.html" class="sidebar-link">
+            <i class="bi bi-file-earmark-text"></i>
+            My Notes
+        </a>
+
+        <a href="dashboard.html" class="sidebar-link">
+            <i class="bi bi-arrow-up-right"></i>
+            Shared Notes
+        </a>
+
+        <div class="sidebar-label mt-4">TOOLS</div>
+
+        <a href="receive.html" class="sidebar-link">
+            <i class="bi bi-unlock-fill"></i>
+            Receive a Note
+        </a>
+
+        <div class="sidebar-bottom">
+            <div class="account-area">
+                <div class="account-avatar" id="accountAvatar">SN</div>
+                <div class="account-info">
+                    <strong id="accountName">Account</strong>
+                    <span>Personal account</span>
+                </div>
+            </div>
+
+        </div>
+    </aside>
+
+
+    <!-- MAIN -->
+    <main class="editor-main">
+
+        <!-- TOP BAR -->
+        <header class="topbar">
+            <div class="breadcrumb-text">
+                <a href="dashboard.html">Workspace</a>
+                <span class="mx-2">/</span>
+                <strong>Note Editor</strong>
+            </div>
+
+            <div class="topbar-avatar">TP</div>
+        </header>
+
+
+        <!-- EDITOR CONTENT -->
+        <section class="editor-content">
+
+            <div class="page-heading">
+                <div>
+                    <h2>Create a Note</h2>
+                    <p>Write down your thoughts and keep them protected.</p>
+                </div>
+
+                <div class="editor-actions">
+                    <button class="btn-editor-outline" onclick="goBack()">
+                        <i class="bi bi-arrow-left me-1"></i>
+                        Back
+                    </button>
+
+                    <button class="btn-editor-primary" onclick="saveNote()">
+                        <i class="bi bi-check2 me-1"></i>
+                        Save Note
+                    </button>
+                </div>
+            </div>
+
+
+            <!-- EDITOR CARD -->
+            <div class="editor-card">
+
+                <div class="editor-card-header">
+                    <strong>
+                        <i class="bi bi-file-earmark-text me-2" style="color:#4A90D9;"></i>
+                        Note Details
+                    </strong>
+
+                    <span class="save-status" id="saveStatus">
+                        <i class="bi bi-check-circle-fill"></i>
+                        Ready to edit
+                    </span>
+                </div>
+
+
+                <div class="editor-fields">
+
+                    <label class="field-label" for="noteTitle">
+                        NOTE TITLE
+                    </label>
+
+                    <input
+                        type="text"
+                        id="noteTitle"
+                        class="title-input"
+                        placeholder="Give your note a title..."
+                        maxlength="120"
+                    >
+
+                    <label class="field-label">
+                        NOTE CONTENT
+                    </label>
+
+                    <!-- TOOLBAR -->
+                    <div class="toolbar">
+
+                        <button type="button" title="Bold" onclick="formatText('bold')">
+                            <i class="bi bi-type-bold"></i>
+                        </button>
+
+                        <button type="button" title="Italic" onclick="formatText('italic')">
+                            <i class="bi bi-type-italic"></i>
+                        </button>
+
+                        <button type="button" title="Underline" onclick="formatText('underline')">
+                            <i class="bi bi-type-underline"></i>
+                        </button>
+
+                        <div class="toolbar-divider"></div>
+
+                        <button type="button" title="Bullet list" onclick="formatText('insertUnorderedList')">
+                            <i class="bi bi-list-ul"></i>
+                        </button>
+
+                        <button type="button" title="Numbered list" onclick="formatText('insertOrderedList')">
+                            <i class="bi bi-list-ol"></i>
+                        </button>
+
+                        <div class="toolbar-divider"></div>
+
+                        <button type="button" title="Align left" onclick="formatText('justifyLeft')">
+                            <i class="bi bi-text-left"></i>
+                        </button>
+
+                        <button type="button" title="Align center" onclick="formatText('justifyCenter')">
+                            <i class="bi bi-text-center"></i>
+                        </button>
+
+                        <button type="button" title="Undo" onclick="formatText('undo')">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                        </button>
+
+                        <button type="button" title="Redo" onclick="formatText('redo')">
+                            <i class="bi bi-arrow-clockwise"></i>
+                        </button>
+
+                    </div>
+
+
+                    <!-- NOTE CONTENT -->
+                    <div
+                        id="noteContent"
+                        class="note-content"
+                        contenteditable="true"
+                        data-placeholder="Start writing your note here..."
+                    ></div>
+
+                </div>
+
+
+                <!-- FOOTER -->
+                <div class="editor-footer">
+                    <div>
+                        <strong id="wordCount">0 words</strong>
+                        <span class="mx-2">|</span>
+                        <span id="characterCount">0 characters</span>
+                    </div>
+
+                    <div>
+                        <i class="bi bi-cloud-check me-1"></i>
+                        Your draft is stored locally in this browser
+                    </div>
+                </div>
+
+            </div>
+
+
+            <!-- SECURITY INFORMATION -->
+            <div class="security-note">
+                <i class="bi bi-shield-lock-fill"></i>
+
+                <div>
+                    <strong>Your notes are protected</strong>
+                    <p>
+                        SecureNote uses AES-256-GCM encryption to protect note content.
+                        You can choose Link Secret or Diffie-Hellman when sharing a note.
+                    </p>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- TOAST -->
+<div id="toastMessage" class="toast-message d-none"></div>
+
+<script src="js/api.js"></script>
+<script src="js/sharing.js"></script>
+
+<script>
+    const titleInput = document.getElementById("noteTitle");
+    const noteContent = document.getElementById("noteContent");
+    const wordCount = document.getElementById("wordCount");
+    const characterCount = document.getElementById("characterCount");
+    const saveStatus = document.getElementById("saveStatus");
+
+    // Update word and character counts
+    function updateCounts() {
+        const text = noteContent.innerText.trim();
+
+        const words = text
+            ? text.split(/\s+/).filter(word => word.length > 0).length
+            : 0;
+
+        const characters = noteContent.innerText.length;
+
+        wordCount.textContent = words + (words === 1 ? " word" : " words");
+        characterCount.textContent = characters + " characters";
+    }
+
+    // Update status when editing
+    function markAsEditing() {
+        saveStatus.innerHTML = `
+            <i class="bi bi-pencil-fill" style="color:#E5A23B;"></i>
+            Unsaved changes
+        `;
+    }
+
+    titleInput.addEventListener("input", markAsEditing);
+
+    noteContent.addEventListener("input", function () {
+        updateCounts();
+        markAsEditing();
+    });
+
+    // Basic text formatting
+    function formatText(command) {
+        noteContent.focus();
+        document.execCommand(command, false, null);
+        updateCounts();
+        markAsEditing();
+    }
+
+    // Save note locally for frontend demonstration
+    // Save note securely to the backend
+    async function saveNote() {
+        const title = titleInput.value.trim();
+        const content = noteContent.innerText.trim();
+
+        if (!title) {
+            showToast("Please enter a note title.");
+            titleInput.focus();
+            return;
+        }
+
+        if (!content) {
+            showToast("Please enter some note content.");
+            noteContent.focus();
+            return;
+        }
+
+        const saveButton = document.querySelector(
+            'button[onclick="saveNote()"]'
+        );
+
+        if (saveButton) {
+            saveButton.disabled = true;
+            saveButton.textContent = "Saving...";
+        }
+
+        try {
+            saveStatus.textContent = "Encrypting and uploading...";
+
+            // Mã hóa và upload ghi chú lên Backend.
+            const plainBytes = new TextEncoder().encode(content);
+
+            const { encryptedBase64, keyBase64 } =
+                await encryptNoteForUpload(plainBytes);
+
+            const created = await SecureNoteAPI.createNote({
+                filename: `${title}.txt`,
+                content_type: "text/plain; charset=utf-8",
+                encrypted_data: encryptedBase64
+            });
+
+            if (!created || !created.id) {
+                throw new Error("Server did not return the created note ID.");
+            }
+
+            // Lưu khóa AES để có thể giải mã ghi chú sau này.
+            cacheNoteKey(created.id, keyBase64);
+
+            // Xóa bản nháp cũ nếu có.
+            localStorage.removeItem("securenote_draft");
+
+            saveStatus.innerHTML = `
+                <i class="bi bi-check-circle-fill"></i>
+                Saved securely
+            `;
+
+            showToast("Note saved successfully!");
+
+            // Quay về Dashboard để tải danh sách ghi chú mới.
+            setTimeout(() => {
+                window.location.replace("dashboard.html");
+            }, 500);
+
+        } catch (error) {
+            console.error("Save note failed:", error);
+            showToast(error.message || "Could not save note.");
+
+            saveStatus.textContent = "Save failed";
+
+            if (saveButton) {
+                saveButton.disabled = false;
+                saveButton.innerHTML = `
+                    <i class="bi bi-check2 me-1"></i>
+                    Save Note
+                `;
+            }
+        }
+    }
+
+    // Load the previously saved draft
+    function loadDraft() {
+        const savedDraft = localStorage.getItem("securenote_draft");
+
+        if (!savedDraft) return;
+
+        try {
+            const note = JSON.parse(savedDraft);
+
+            titleInput.value = note.title || "";
+            noteContent.innerHTML = note.content || "";
+
+            updateCounts();
+
+            saveStatus.innerHTML = `
+                <i class="bi bi-check-circle-fill"></i>
+                Draft restored
+            `;
+        } catch (error) {
+            console.error("Could not load saved draft:", error);
+        }
+    }
+
+    // Back to dashboard
+    function goBack() {
+        const hasContent =
+            titleInput.value.trim() || noteContent.innerText.trim();
+
+        if (hasContent) {
+            const confirmed = confirm(
+                "Are you sure you want to leave the editor? Save your note first if needed."
+            );
+
+            if (!confirmed) return;
+        }
+
+        window.location.href = "dashboard.html";
+    }
+
+    // Toast notification
+    function showToast(message) {
+        const toast = document.getElementById("toastMessage");
+
+        toast.textContent = message;
+        toast.classList.remove("d-none");
+
+        setTimeout(() => {
+            toast.classList.add("d-none");
+        }, 2800);
+    }
+
+    // Initialize
+    loadDraft();
+    updateCounts();
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const userId = sessionStorage.getItem("securenote_user_id");
+    const displayName =
+        sessionStorage.getItem("securenote_display_name") || userId;
+
+    const accountName = document.getElementById("accountName");
+    const accountAvatar = document.getElementById("accountAvatar");
+
+    if (!userId) {
+        if (accountName) accountName.textContent = "Account";
+        if (accountAvatar) accountAvatar.textContent = "SN";
+        return;
+    }
+
+    const name = displayName || "Account";
+
+    const initials = name
+        .split(/[._@-]/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(part => part.charAt(0).toUpperCase())
+        .join("") || "SN";
+
+    if (accountName) accountName.textContent = name;
+    if (accountAvatar) accountAvatar.textContent = initials;
+});
+</script>
+</body>
+</html>

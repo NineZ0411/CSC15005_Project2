@@ -2,8 +2,12 @@
 #pragma once
 
 #include "sharing/share.h"
+#include "notes/note.h"
 
+#include <cstdint>
 #include <optional>
+#include <vector>
+#include <string>
 
 namespace auth {
     class Auth;
@@ -20,6 +24,13 @@ namespace notes {
 namespace sharing {
 
 class AccessControl;
+
+struct ReceivedNoteInfo {
+    common::NoteId note_id;
+    std::string filename;
+    std::string content_type;
+    std::int64_t first_received_at;
+};
 
 class ShareManager {
 public:
@@ -45,6 +56,10 @@ public:
         const common::ShareId& share_id
     ) const;
 
+    std::vector<Share> list_shares(
+        const common::UserId& owner_id
+    ) const;
+
     // Truy cập ghi chú thông qua liên kết chia sẻ.
     std::optional<SharedNote> access_share(
         const common::ShareId& share_id,
@@ -57,6 +72,23 @@ public:
         const common::UserId& owner_id
     );
 
+    bool record_received(
+        const std::string& share_id,
+        const std::string& recipient_id
+    );
+
+    int count_received_notes(
+        const std::string& recipient_id
+    );
+
+    std::vector<ReceivedNoteInfo> list_received_notes(
+        const std::string& recipient_id
+    );
+
+    std::optional<notes::Note> get_received_note(
+        const common::NoteId& note_id,
+        const std::string& recipient_id
+    );
 private:
     storage::Database& database_;
     notes::NoteManager& note_manager_;

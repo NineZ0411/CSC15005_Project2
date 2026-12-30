@@ -47,3 +47,14 @@ Thumbs.db
 # Logs and temporary files
 *.log
 *.tmp
+
+# Backup directories
+/backup-display-name/
+/dashboard-sharing-backup/
+/integration-backup-*/
+/reset-backup-*/
+
+# Backup files
+*.bak
+*.before-*
+*.custom-*

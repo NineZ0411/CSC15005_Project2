@@ -94,6 +94,22 @@ bool ShareManager::initialize() {
         "ON DELETE CASCADE"
         ")";
 
+    const char* create_received_notes_sql =
+        "CREATE TABLE IF NOT EXISTS received_notes ("
+        "recipient_id TEXT NOT NULL, "
+        "note_id TEXT NOT NULL, "
+        "first_received_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now')), "
+        "PRIMARY KEY (recipient_id, note_id), "
+        "FOREIGN KEY (recipient_id) REFERENCES users(id) "
+        "ON DELETE CASCADE, "
+        "FOREIGN KEY (note_id) REFERENCES notes(id) "
+        "ON DELETE CASCADE"
+        ")";
+
+    if (!database_.execute(create_received_notes_sql)) {
+        return false;
+    }
+
     if (!database_.execute(create_table_sql)) {
         return false;
     }
@@ -382,6 +398,44 @@ std::optional<Share> ShareManager::get_share(
     return share;
 }
 
+std::vector<Share> ShareManager::list_shares(
+    const common::UserId& owner_id
+) const {
+    std::vector<Share> result;
+
+    if (owner_id.empty()) {
+        return result;
+    }
+
+    const auto rows = database_.query(
+        "SELECT id FROM shares "
+        "WHERE owner_id = ? "
+        "ORDER BY expires_at DESC",
+        {owner_id}
+    );
+
+    for (const auto& row : rows) {
+        if (row.empty()) {
+            continue;
+        }
+
+        const auto* id = std::get_if<std::string>(&row[0]);
+
+        if (id == nullptr || id->empty()) {
+            continue;
+        }
+
+        auto share = get_share(*id);
+
+        if (share.has_value() && share->owner_id == owner_id) {
+            result.push_back(std::move(*share));
+        }
+    }
+
+    return result;
+}
+
+
 std::optional<SharedNote> ShareManager::access_share(
     const common::ShareId& share_id,
     const std::optional<common::UserId>& requester
@@ -442,6 +496,143 @@ bool ShareManager::revoke_share(
     }
 
     return access_control_.revoke(*share);
+}
+
+bool ShareManager::record_received(
+    const std::string& share_id,
+    const std::string& recipient_id
+) {
+    if (share_id.empty() || recipient_id.empty()) {
+        return false;
+    }
+
+    const std::string sql =
+        "INSERT OR IGNORE INTO received_notes "
+        "(recipient_id, note_id) "
+        "SELECT ?, note_id "
+        "FROM shares "
+        "WHERE id = ?";
+
+    return database_.execute(
+        sql,
+        {
+            recipient_id,
+            share_id
+        }
+    );
+}
+
+int ShareManager::count_received_notes(
+    const std::string& recipient_id
+) {
+    if (recipient_id.empty()) {
+        return 0;
+    }
+
+    const std::string sql =
+        "SELECT COUNT(*) "
+        "FROM received_notes "
+        "WHERE recipient_id = ?";
+
+    const auto rows = database_.query(
+        sql,
+        {
+            recipient_id
+        }
+    );
+
+    if (rows.empty() || rows[0].empty()) {
+        return 0;
+    }
+
+    const auto* count = std::get_if<std::int64_t>(&rows[0][0]);
+
+    if (count == nullptr) {
+        return 0;
+    }
+
+    return static_cast<int>(*count);
+}
+
+std::vector<ReceivedNoteInfo> ShareManager::list_received_notes(
+    const std::string& recipient_id
+) {
+    std::vector<ReceivedNoteInfo> result;
+
+    if (recipient_id.empty()) {
+        return result;
+    }
+
+    const std::string sql =
+        "SELECT n.id, n.filename, n.content_type, rn.first_received_at "
+        "FROM received_notes rn "
+        "JOIN notes n ON n.id = rn.note_id "
+        "WHERE rn.recipient_id = ? "
+        "ORDER BY rn.first_received_at DESC, rn.note_id ASC";
+
+    const auto rows = database_.query(sql, {recipient_id});
+
+    for (const auto& row : rows) {
+        if (row.size() != 4) {
+            continue;
+        }
+
+        const auto* note_id = std::get_if<std::string>(&row[0]);
+        const auto* filename = std::get_if<std::string>(&row[1]);
+        const auto* content_type = std::get_if<std::string>(&row[2]);
+        const auto* first_received_at =
+            std::get_if<std::int64_t>(&row[3]);
+
+        if (!note_id || !filename || !content_type ||
+            !first_received_at) {
+            continue;
+        }
+
+        result.push_back(ReceivedNoteInfo{
+            *note_id,
+            *filename,
+            *content_type,
+            *first_received_at
+        });
+    }
+
+    return result;
+}
+
+std::optional<notes::Note> ShareManager::get_received_note(
+    const common::NoteId& note_id,
+    const std::string& recipient_id
+) {
+    if (note_id.empty() || recipient_id.empty()) {
+        return std::nullopt;
+    }
+
+    const std::string sql =
+        "SELECT n.owner_id "
+        "FROM received_notes rn "
+        "JOIN notes n ON n.id = rn.note_id "
+        "WHERE rn.recipient_id = ? AND rn.note_id = ?";
+
+    const auto rows = database_.query(
+        sql,
+        {
+            recipient_id,
+            note_id
+        }
+    );
+
+    if (rows.empty() || rows.front().size() != 1) {
+        return std::nullopt;
+    }
+
+    const auto* owner_id =
+        std::get_if<std::string>(&rows.front()[0]);
+
+    if (!owner_id || owner_id->empty()) {
+        return std::nullopt;
+    }
+
+    return note_manager_.get_note(note_id, *owner_id);
 }
 
 } // namespace sharing

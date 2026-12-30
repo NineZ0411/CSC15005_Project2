@@ -39,20 +39,24 @@ bool Auth::initialize() { return true; }
 AuthResult Auth::register_user(const std::string& u, const std::string& p) {
     std::lock_guard<std::mutex> lock(g_mutex);
     if (g_users.count(u) != 0) {
-        return {false, "", "", "exists"};
+        return {false, "", "", "", "exists"};
     }
+
     const std::string id = "user-" + std::to_string(++g_counter);
     g_users[u] = {id, p, {}};
-    return {true, id, "tok-" + id, ""};
+
+    return {true, id, u, "tok-" + id, ""};
 }
 
 AuthResult Auth::login(const std::string& u, const std::string& p) {
     std::lock_guard<std::mutex> lock(g_mutex);
     const auto it = g_users.find(u);
+
     if (it == g_users.end() || it->second.password != p) {
-        return {false, "", "", "bad credentials"};
+        return {false, "", "", "", "bad credentials"};
     }
-    return {true, it->second.id, "tok-" + it->second.id, ""};
+
+    return {true, it->second.id, u, "tok-" + it->second.id, ""};
 }
 
 std::optional<common::UserId> Auth::authenticate(const std::string& t) const {
@@ -180,6 +184,22 @@ std::optional<Share> ShareManager::get_share(const common::ShareId& id) const {
     return it->second;
 }
 
+std::vector<Share> ShareManager::list_shares(
+    const common::UserId& owner_id
+) const {
+    std::lock_guard<std::mutex> lock(g_mutex);
+
+    std::vector<Share> result;
+
+    for (const auto& [id, share] : g_shares) {
+        if (share.owner_id == owner_id) {
+            result.push_back(share);
+        }
+    }
+
+    return result;
+}
+
 std::optional<SharedNote> ShareManager::access_share(
     const common::ShareId& id, const std::optional<common::UserId>& requester
 ) {
@@ -211,6 +231,53 @@ bool ShareManager::revoke_share(const common::ShareId& id, const common::UserId&
     if (it == g_shares.end() || it->second.owner_id != owner) return false;
     it->second.revoked = true;
     return true;
+}
+
+bool ShareManager::record_received(
+    const std::string& share_id,
+    const std::string& recipient_id
+) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+
+    const auto it = g_shares.find(share_id);
+
+    if (it == g_shares.end()) {
+        return false;
+    }
+
+    if (it->second.revoked ||
+        it->second.expires_at <= std::chrono::system_clock::now()) {
+        return false;
+    }
+
+
+    (void)recipient_id;
+
+    return true;
+}
+
+int ShareManager::count_received_notes(
+    const std::string& recipient_id
+) {
+    (void)recipient_id;
+
+    return 0;
+}
+
+std::vector<ReceivedNoteInfo> ShareManager::list_received_notes(
+    const std::string& recipient_id
+) {
+    (void)recipient_id;
+    return {};
+}
+
+std::optional<notes::Note> ShareManager::get_received_note(
+    const common::NoteId& note_id,
+    const std::string& recipient_id
+) {
+    (void)note_id;
+    (void)recipient_id;
+    return std::nullopt;
 }
 
 } // namespace sharing

@@ -97,6 +97,11 @@ int main() {
     sharing::AccessControl access_control(db);
     sharing::ShareManager share_manager(db, note_manager, access_control, auth_service);
 
+    // Khởi tạo schema theo đúng thứ tự như src/main.cpp.
+    CHECK(auth_service.initialize());
+    CHECK(note_manager.initialize());
+    CHECK(share_manager.initialize());
+
     server::Server srv(auth_service, note_manager, share_manager);
     srv.setup_routes();
 
@@ -122,9 +127,23 @@ int main() {
     std::string alice_token, bob_token, alice_id, bob_id;
     {
         auto r = api.call("POST", "/api/register", creds("alice", "password-1"));
+
+        std::cerr << "\nREGISTER ALICE DEBUG"
+                << "\nHTTP status: " << r.status
+                << "\nResponse body: " << r.body.dump(2)
+                << "\nToken field exists: " << r.body.contains("token")
+                << "\nToken is string: "
+                << (r.body.contains("token") && r.body["token"].is_string())
+                << "\n";
+
         CHECK(r.status == 201 && r.body["token"].is_string());
-        alice_token = r.body["token"];
-        alice_id = r.body["user_id"];
+
+        if (r.body.contains("token") && r.body["token"].is_string()) {
+            alice_token = r.body["token"].get<std::string>();
+        }
+        if (r.body.contains("user_id") && r.body["user_id"].is_string()) {
+            alice_id = r.body["user_id"].get<std::string>();
+        }
 
         r = api.call("POST", "/api/register", creds("bob", "password-2"));
         CHECK(r.status == 201);
@@ -150,6 +169,17 @@ int main() {
         CHECK(api.call("POST", "/api/login", "{}").status == 400);
     }
 
+    {
+        const auto local_user = auth_service.authenticate(alice_token);
+
+        std::cerr << "\nJWT LOCAL DEBUG"
+                << "\ntoken length: " << alice_token.size()
+                << "\nvalid: " << (local_user ? "YES" : "NO")
+                << "\nuser matches: "
+                << (local_user && *local_user == alice_id ? "YES" : "NO")
+                << "\n";
+    }
+    std::cerr << "\n[CHECKPOINT] JWT tests completed\n";
     // ---------- JWT bat buoc
     {
         const char* protected_paths[][2] = {
@@ -167,7 +197,7 @@ int main() {
         const auto r = api.call("GET", "/api/notes");
         CHECK(r.headers.count("WWW-Authenticate") == 1);
     }
-
+    std::cerr << "\n[CHECKPOINT] Before DH tests\n";
     // ---------- khoa DH
     {
         CHECK(api.call("PUT", "/api/users/me/dh-key",
@@ -180,7 +210,8 @@ int main() {
         CHECK(api.call("PUT", "/api/users/me/dh-key",
                        json{{"public_key", "###"}}.dump(), alice_token).status == 400);
     }
-
+    std::cerr << "\n[CHECKPOINT] DH tests completed\n";
+    std::cerr << "\n[CHECKPOINT] Before note tests\n";
     // ---------- ghi chu
     std::string note_id;
     {
@@ -189,8 +220,21 @@ int main() {
             {"encrypted_data", b64("ciphertext-bytes")}}.dump();
 
         auto r = api.call("POST", "/api/notes", upload, alice_token);
-        CHECK(r.status == 201 && r.body["id"].is_string());
-        note_id = r.body["id"];
+
+        if (r.status != 201 || !r.body.contains("id") ||
+            !r.body["id"].is_string()) {
+            std::cerr << "UPLOAD NOTE DEBUG"
+                    << "\nHTTP status: " << r.status
+                    << "\nResponse body: " << r.body.dump(2)
+                    << "\n";
+        }
+
+        CHECK(r.status == 201 && r.body.contains("id") &&
+            r.body["id"].is_string());
+
+        if (r.body.contains("id") && r.body["id"].is_string()) {
+            note_id = r.body["id"].get<std::string>();
+        }
         CHECK(!r.body.contains("encrypted_data"));
 
         r = api.call("GET", "/api/notes", "", alice_token);
@@ -231,7 +275,8 @@ int main() {
         CHECK(boom.status == 500);
         CHECK(boom.body.dump().find("secret") == std::string::npos);
     }
-
+    std::cerr << "\n[CHECKPOINT] Note tests completed\n";
+    std::cerr << "\n[CHECKPOINT] Before sharing tests\n";
     // ---------- chia se
     {
         const auto base = [&](json extra) {

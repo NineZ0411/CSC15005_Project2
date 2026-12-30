@@ -12,6 +12,9 @@ constexpr std::size_t kMaxRequestBytes = 16 * 1024 * 1024;
 
 void write_error(httplib::Response& res, int status, const char* message) {
     res.status = status;
+    res.set_header("Access-Control-Allow-Origin", "*");
+    res.set_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+    res.set_header("Access-Control-Allow-Headers", "Content-Type, Authorization");
     res.set_header("Cache-Control", "no-store");
     res.set_header("X-Content-Type-Options", "nosniff");
     res.set_content(
@@ -38,7 +41,19 @@ void Server::setup_routes() {
     server_.set_write_timeout(10, 0);
     server_.set_idle_interval(0, 100000);
 
-    server_.Get("/health", [](const httplib::Request&, httplib::Response& res) {
+    auto set_cors = [](httplib::Response& res) {
+        res.set_header("Access-Control-Allow-Origin", "*");
+        res.set_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+        res.set_header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    };
+
+    server_.Options(R"(.*)", [set_cors](const httplib::Request&, httplib::Response& res) {
+        set_cors(res);
+        res.status = 204;
+    });
+
+    server_.Get("/health", [set_cors](const httplib::Request&, httplib::Response& res) {
+        set_cors(res);
         res.set_header("Cache-Control", "no-store");
         res.set_content(R"({"status":"ok"})", "application/json");
     });
