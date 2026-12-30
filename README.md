@@ -6,7 +6,7 @@
 
 - Đăng ký và đăng nhập người dùng.
 - Xác thực người dùng bằng JWT.
-- Xử lý mật khẩu bằng Argon2.
+- Xử lý mật khẩu bằng Argon2id (kết hợp salt và pepper).
 - Mã hóa nội dung ghi chú bằng AES-256-GCM.
 - Lưu metadata bằng SQLite và dữ liệu ghi chú bằng file storage.
 - Chia sẻ ghi chú theo hai chế độ:
@@ -32,6 +32,7 @@
 Project02/
 ├── config/
 │   └── .env.example
+├── frontend/
 ├── include/
 │   ├── auth/
 │   ├── client/
@@ -134,35 +135,43 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --parallel
 ```
 
-Sau khi build thành công, executable server được tạo tại:
+Sau khi build thành công, 3 file thực thi được tạo tại:
 
 ```text
-build/Project02.exe
+build/Project02.exe               # Backend server
+build/SecureNoteCryptoBridge.exe  # Bridge OpenSSL cho thao tác DH trên web
+build/SecureNoteClient.exe        # Proxy phục vụ giao diện web
 ```
 
-## 7. Chạy server
+## 7. Chạy chương trình
 
-Đảm bảo đã thiết lập `JWT_SECRET` và `PASSWORD_PEPPER`, sau đó chạy:
+Mở 3 cửa sổ PowerShell tại thư mục gốc của project:
+
+1. **Terminal 1 — Chạy Server** (đảm bảo đã đặt `JWT_SECRET` và `PASSWORD_PEPPER`):
 
 ```powershell
 .\build\Project02.exe
 ```
 
-Địa chỉ mặc định:
-
-```text
-http://127.0.0.1:8080
-```
-
-Dừng server bằng `Ctrl+C`.
-
-Kiểm tra health endpoint:
+Server chạy mặc định tại `http://127.0.0.1:8080`. Kiểm tra nhanh bằng:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8080/health
 ```
 
-Kết quả thành công có trạng thái `ok`.
+2. **Terminal 2 — Chạy CryptoBridge** (phục vụ trao đổi khóa DH từ trình duyệt):
+
+```powershell
+.\build\SecureNoteCryptoBridge.exe
+```
+
+3. **Terminal 3 — Chạy Web Client**:
+
+```powershell
+.\build\SecureNoteClient.exe
+```
+
+Mở trình duyệt và truy cập `http://127.0.0.1:8081`. Dừng các tiến trình bằng `Ctrl+C`.
 
 ## 8. Chạy kiểm thử
 

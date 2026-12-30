@@ -1,4 +1,4 @@
-﻿# Build output
+# Build output
 /build/
 /cmake-build-*/
 /out/
@@ -58,3 +58,6 @@ Thumbs.db
 *.bak
 *.before-*
 *.custom-*
+
+# Local helper scripts
+/run_all.bat
